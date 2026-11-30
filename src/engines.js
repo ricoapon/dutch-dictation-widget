@@ -22,16 +22,15 @@ function untilComplete(signal, timeoutMs, timeoutMessage, start) {
   }).finally(() => dispose());
 }
 
-async function runWhisper(model, device, samples, signal, onUpdate) {
-  const key = `${model.id}/${device}`;
-  if (whisper?.key !== key) {
+async function runWhisper(model, samples, signal, onUpdate) {
+  if (whisper?.id !== model.id) {
     whisper?.worker.terminate();
-    whisper = { key, worker: new Worker(new URL('./whisper-worker.js', import.meta.url), { type: 'module' }) };
+    whisper = { id: model.id, worker: new Worker(new URL('./whisper-worker.js', import.meta.url), { type: 'module' }) };
   }
   const { worker } = whisper;
 
   try {
-    return await untilComplete(signal, 300_000, 'Whisper timed out. Try a shorter clip or another runtime.', (resolve, reject) => {
+    return await untilComplete(signal, 900_000, 'Whisper timed out. Try again or choose a smaller model.', (resolve, reject) => {
       function message({ data }) {
         if (data.type === 'result') resolve(data);
         else if (data.type === 'error') reject(new Error(data.message));
@@ -42,7 +41,7 @@ async function runWhisper(model, device, samples, signal, onUpdate) {
       worker.addEventListener('message', message);
       worker.addEventListener('error', failed);
       const copy = samples.slice();
-      worker.postMessage({ repository: model.repository, device, samples: copy }, [copy.buffer]);
+      worker.postMessage({ repository: model.repository, dtype: model.dtype, samples: copy }, [copy.buffer]);
       return () => {
         worker.removeEventListener('message', message);
         worker.removeEventListener('error', failed);
@@ -59,7 +58,7 @@ async function loadVosk(signal) {
   const archive = new URL(`${import.meta.env.BASE_URL}${VOSK_ARCHIVE}`, document.baseURI).href;
   const response = await fetch(archive, { method: 'HEAD', signal });
   if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
-    throw new Error('The Dutch Vosk archive is missing. See “Prepare Vosk” in the README.');
+    throw new Error('The Dutch Vosk model is missing. Run npm run download:vosk or deploy the full dist/ directory.');
   }
 
   const { Model } = await import('vosk-browser');
@@ -143,7 +142,7 @@ async function runVosk(samples, signal, onUpdate) {
   }
 }
 
-export function transcribe(model, device, samples, signal, onUpdate) {
-  if (model.repository) return runWhisper(model, device, samples, signal, onUpdate);
+export function transcribe(model, samples, signal, onUpdate) {
+  if (model.repository) return runWhisper(model, samples, signal, onUpdate);
   return runVosk(samples, signal, onUpdate);
 }

@@ -41,13 +41,6 @@
       <section class="panel model-panel" aria-labelledby="models-title">
         <h2 id="models-title">Recognition model</h2>
         <fieldset id="models" aria-labelledby="models-title"></fieldset>
-        <div class="backend">
-          <label for="backend">Whisper runtime</label>
-          <select id="backend">
-            <option value="wasm">WebAssembly</option>
-            <option value="webgpu">WebGPU</option>
-          </select>
-        </div>
         <div class="actions run-actions">
           <button class="primary" id="run" type="button" disabled>Transcribe audio</button>
           <button class="secondary" id="cancel" type="button" hidden>Cancel run</button>
@@ -66,7 +59,7 @@
           <table>
             <thead>
               <tr>
-                <th scope="col">Model and runtime</th>
+                <th scope="col">Model</th>
                 <th scope="col">Transcript</th>
                 <th scope="col">Model load</th>
                 <th scope="col">Transcription</th>

@@ -1,20 +1,25 @@
 import { env, pipeline } from '@huggingface/transformers';
 
+env.allowLocalModels = false;
 // Keep the default usable on ordinary static hosting without cross-origin isolation.
 env.backends.onnx.wasm.numThreads = 1;
 env.backends.onnx.wasm.proxy = false;
+// Serve the WASM binary that ships with the installed Transformers.js version.
+env.backends.onnx.wasm.wasmPaths = {
+  wasm: new URL('../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.wasm', import.meta.url).href,
+};
 
 let transcriber;
 
-self.addEventListener('message', async ({ data: { repository, device, samples } }) => {
+self.addEventListener('message', async ({ data: { repository, dtype = 'q8', samples } }) => {
   try {
     const warm = Boolean(transcriber);
     const loadStarted = performance.now();
     if (!transcriber) {
       self.postMessage({ type: 'stage', stage: 'loading' });
       transcriber = await pipeline('automatic-speech-recognition', repository, {
-        device,
-        dtype: 'q8',
+        device: 'wasm',
+        dtype,
         progress_callback: ({ status, file, progress }) => {
           if (status === 'progress' && Number.isFinite(progress)) {
             self.postMessage({ type: 'progress', file, progress });

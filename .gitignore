@@ -3,3 +3,4 @@ node_modules/
 .npm-cache/
 dist/
 public/models/*.tar.gz
+public/models/*.tar.gz.*.tmp

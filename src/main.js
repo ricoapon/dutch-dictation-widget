@@ -9,7 +9,6 @@ const fileInput = $('file');
 const chooseFile = $('choose-file');
 const reference = $('reference');
 const modelGroup = $('models');
-const backend = $('backend');
 const runButton = $('run');
 const cancelButton = $('cancel');
 const playback = $('playback');
@@ -18,7 +17,6 @@ const sample = 'Vanmiddag fiets ik naar de bibliotheek om twee boeken terug te b
 const hasMic = Boolean(window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode);
 const hasDecoder = Boolean(window.OfflineAudioContext);
 const hasWasm = typeof WebAssembly === 'object';
-const hasWebGPU = Boolean(navigator.gpu);
 const seconds = (ms) => `${(ms / 1000).toFixed(2)} s`;
 const percent = (ratio) => new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 }).format(ratio);
 
@@ -29,7 +27,7 @@ let preparingAudio = false;
 let currentRun;
 const results = [];
 
-for (const [name, available] of [['Microphone', hasMic], ['WebAssembly', hasWasm], ['WebGPU', hasWebGPU]]) {
+for (const [name, available] of [['Microphone', hasMic], ['WebAssembly', hasWasm]]) {
   const item = document.createElement('li');
   item.textContent = `${name} ${available ? 'detected' : 'unavailable'}`;
   item.classList.toggle('unavailable', !available);
@@ -48,8 +46,6 @@ for (const [index, model] of MODELS.entries()) {
   label.querySelector('.model-size').textContent = model.size;
   modelGroup.append(label);
 }
-backend.querySelector('[value="webgpu"]').disabled = !hasWebGPU;
-
 function selectedModel() {
   return MODELS.find(({ id }) => id === modelGroup.querySelector(':checked').value);
 }
@@ -69,7 +65,6 @@ function syncControls() {
   runButton.disabled = !audio || !hasWasm || audioBusy || running;
   cancelButton.hidden = !running;
   modelGroup.disabled = running;
-  backend.disabled = running || !selectedModel().repository;
   $('clear').disabled = running;
 }
 
@@ -88,7 +83,6 @@ function renderResults() {
     const row = document.createElement('tr');
     const name = addCell(row, result.name, 'th');
     name.scope = 'row';
-    addCell(name, result.runtime, 'span', 'result-detail');
     const transcript = addCell(row, result.text || 'No speech recognized.', 'td', 'transcript');
     if (result.text) transcript.lang = 'nl';
     addCell(row, result.warm ? 'Warm' : seconds(result.loadMs));
@@ -196,21 +190,18 @@ function showRunUpdate(model, update) {
 
 runButton.addEventListener('click', async () => {
   const model = selectedModel();
-  const device = model.repository ? backend.value : 'wasm';
-  const runtime = device === 'webgpu' ? 'WebGPU' : 'WebAssembly';
   const controller = new AbortController();
   currentRun = controller;
   syncControls();
   status('run-status', `Starting ${model.name}…`);
   try {
-    const result = await transcribe(model, device, audio, controller.signal, (update) => showRunUpdate(model, update));
-    results.push({ ...result, name: model.name, runtime });
+    const result = await transcribe(model, audio, controller.signal, (update) => showRunUpdate(model, update));
+    results.push({ ...result, name: model.name });
     renderResults();
     status('run-status', `${model.name} finished in ${seconds(result.transcriptionMs)}.`);
   } catch (error) {
-    const retry = device === 'webgpu' ? ' Try WebAssembly in this browser.' : '';
     if (controller.signal.aborted) status('run-status', 'Run cancelled.');
-    else status('run-status', `${model.name} failed. ${error.message || error}${retry}`, true);
+    else status('run-status', `${model.name} failed. ${error.message || error}`, true);
   } finally {
     currentRun = undefined;
     progress.hidden = true;
@@ -218,7 +209,6 @@ runButton.addEventListener('click', async () => {
   }
 });
 
-modelGroup.addEventListener('change', syncControls);
 cancelButton.addEventListener('click', () => currentRun?.abort());
 reference.addEventListener('input', renderResults);
 $('sample-reference').addEventListener('click', () => {

@@ -1,18 +1,26 @@
+import './dutch-dictation.js';
+
 const messagePrefix = 'dutch-dictation-widget:';
 
-export function connectEmbed(widget) {
-  const query = new URLSearchParams(location.search);
-  if (window.parent === window || query.get('embed') !== '1') return false;
-
-  const parentOrigin = query.get('parentOrigin');
+function getParentOrigin() {
+  const origin = new URLSearchParams(location.search).get('parentOrigin');
   try {
-    const parent = new URL(parentOrigin);
-    if (parent.origin !== parentOrigin || !['https:', 'http:'].includes(parent.protocol)) return false;
+    const parent = new URL(origin);
+    if (parent.origin === origin && ['https:', 'http:'].includes(parent.protocol)) return origin;
   } catch {
-    return false;
+    return null;
   }
+  return null;
+}
 
-  document.documentElement.classList.add('embedded');
+const parentOrigin = getParentOrigin();
+
+if (window.parent === window || !parentOrigin) {
+  document.getElementById('embed-status').hidden = false;
+} else {
+  const template = document.getElementById('dictation-embed');
+  template.replaceWith(template.content);
+  const widget = document.querySelector('dutch-dictation');
   function post(type, detail) {
     window.parent.postMessage({ type: messagePrefix + type, ...detail }, parentOrigin);
   }
@@ -23,5 +31,4 @@ export function connectEmbed(widget) {
 
   const main = document.querySelector('main');
   new ResizeObserver(() => post('resize', { height: main.offsetHeight })).observe(main);
-  return true;
 }

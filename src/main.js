@@ -178,6 +178,12 @@ fileInput.addEventListener('change', async () => {
 });
 
 function showRunUpdate(model, update) {
+  if (update.type === 'asset') {
+    progress.hidden = false;
+    progress.removeAttribute('value');
+    status('run-status', `Downloading ${update.file}…`);
+    return;
+  }
   if (update.type === 'progress') {
     progress.hidden = false;
     progress.value = update.progress;

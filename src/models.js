@@ -22,6 +22,18 @@ export const MODELS = [
     dtype: { encoder_model: 'q8', decoder_model_merged: 'q4' },
   },
   ...VOSK_MODELS,
+  {
+    id: 'fastconformer-nl', name: 'Dutch FastConformer', detail: 'Dutch · ONNX · INT8', size: '~132 MB',
+    onnx: { kind: 'nemo-ctc', repo: 'OpenVoiceOS/stt_nl_fastconformer_hybrid_large_pc_onnx', weights: 'model.int8.onnx' },
+  },
+  {
+    id: 'citrinet-nl', name: 'Dutch Citrinet', detail: 'Dutch · ONNX · FP32', size: '~142 MB',
+    onnx: { kind: 'nemo-ctc', repo: 'OpenVoiceOS/neongeckocom-stt_nl_citrinet_512_gamma_0_25_onnx', weights: 'model.onnx' },
+  },
+  {
+    id: 'parakeet-redux', name: 'Parakeet Redux', detail: 'Multilingual · compressed 2-bit encoder', size: '~153 MB download',
+    onnx: { kind: 'tdt', repo: 'Olicorne/parakeet-tdt-0.6b-v3-redux-onnx', weights: 'w2a8/encoder-model.w2a8.onnx.zst' },
+  },
 ];
 
 export function voskArchive(source) {

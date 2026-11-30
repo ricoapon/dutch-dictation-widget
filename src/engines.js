@@ -1,7 +1,7 @@
 import { SAMPLE_RATE } from './audio.js';
 import { voskArchive } from './models.js';
 
-let whisper;
+let onnxWorker;
 let vosk;
 
 function untilComplete(signal, timeoutMs, timeoutMessage, start) {
@@ -22,26 +22,29 @@ function untilComplete(signal, timeoutMs, timeoutMessage, start) {
   }).finally(() => dispose());
 }
 
-async function runWhisper(model, samples, signal, onUpdate) {
-  if (whisper?.id !== model.id) {
-    whisper?.worker.terminate();
-    whisper = { id: model.id, worker: new Worker(new URL('./whisper-worker.js', import.meta.url), { type: 'module' }) };
+async function runWorker(model, samples, signal, onUpdate) {
+  if (onnxWorker?.id !== model.id) {
+    onnxWorker?.worker.terminate();
+    const worker = model.onnx
+      ? new Worker(new URL('./onnx-worker.js', import.meta.url), { type: 'module' })
+      : new Worker(new URL('./whisper-worker.js', import.meta.url), { type: 'module' });
+    onnxWorker = { id: model.id, worker };
   }
-  const { worker } = whisper;
+  const { worker } = onnxWorker;
 
   try {
-    return await untilComplete(signal, 900_000, 'Whisper timed out. Try again or choose a smaller model.', (resolve, reject) => {
+    return await untilComplete(signal, 900_000, `${model.name} timed out. Try again or choose a smaller model.`, (resolve, reject) => {
       function message({ data }) {
         if (data.type === 'result') resolve(data);
         else if (data.type === 'error') reject(new Error(data.message));
         else onUpdate(data);
       }
-      function failed(event) { reject(new Error(event.message || 'The Whisper worker failed to start.')); }
+      function failed(event) { reject(new Error(event.message || 'The recognition worker failed to start.')); }
 
       worker.addEventListener('message', message);
       worker.addEventListener('error', failed);
       const copy = samples.slice();
-      worker.postMessage({ repository: model.repository, dtype: model.dtype, samples: copy }, [copy.buffer]);
+      worker.postMessage({ repository: model.repository, dtype: model.dtype, onnx: model.onnx, samples: copy }, [copy.buffer]);
       return () => {
         worker.removeEventListener('message', message);
         worker.removeEventListener('error', failed);
@@ -49,7 +52,7 @@ async function runWhisper(model, samples, signal, onUpdate) {
     });
   } catch (error) {
     worker.terminate();
-    whisper = undefined;
+    onnxWorker = undefined;
     throw error;
   }
 }
@@ -149,6 +152,6 @@ async function runVosk(model, samples, signal, onUpdate) {
 }
 
 export function transcribe(model, samples, signal, onUpdate) {
-  if (model.repository) return runWhisper(model, samples, signal, onUpdate);
+  if (model.repository || model.onnx) return runWorker(model, samples, signal, onUpdate);
   return runVosk(model, samples, signal, onUpdate);
 }

@@ -1,13 +1,11 @@
-import { MAX_SECONDS, openMicrophone } from '../../src/audio.js';
-import { REDUX_MODEL } from '../../src/models.js';
+import { MAX_SECONDS, openMicrophone } from './audio.js';
+import { modelTotalBytes } from './model.js';
 
-const modelDirectory = import.meta.env.MODE === 'widget' ? './models/' : '../../models/onnx/';
-const modelBase = new URL(modelDirectory, import.meta.url).href;
-const totalBytes = Object.values(REDUX_MODEL.onnx.fileBytes).reduce((sum, bytes) => sum + bytes, 0);
+const modelBase = new URL(import.meta.env.BASE_URL, document.baseURI).href;
 const toMB = (bytes) => Math.round(bytes / 1_000_000);
 const replies = { preload: 'preloaded', prepare: 'prepared', transcribe: 'result' };
 const states = {
-  idle: ['Bereid dicteren voor', `Eenmalige download van ongeveer ${toMB(totalBytes)} MB.`],
+  idle: ['Bereid dicteren voor', `Eenmalige download van ongeveer ${toMB(modelTotalBytes)} MB.`],
   downloading: ['Bereid dicteren voor', 'Spraakmodel downloaden…'],
   downloaded: ['Bereid dicteren voor', 'Spraakmodel gedownload.'],
   initializing: ['Even wachten…', 'Spraakherkenning wordt voorbereid…'],
@@ -108,7 +106,7 @@ export class DutchDictation extends HTMLElement {
       if (connection !== this.#connection) return;
       try {
         this.#showState('downloading');
-        this.#showProgress(0, totalBytes);
+        this.#showProgress(0, modelTotalBytes);
         await this.#request('preload');
         if (connection !== this.#connection) return;
         this.#downloaded = true;
@@ -228,7 +226,7 @@ export class DutchDictation extends HTMLElement {
   #request(action, samples) {
     if (!this.isConnected) throw new DOMException('Dictation widget is disconnected.', 'AbortError');
     if (!this.#worker) {
-      this.#worker = new Worker(new URL('../../src/onnx-worker.js', import.meta.url), { type: 'module' });
+      this.#worker = new Worker(new URL('./onnx-worker.js', import.meta.url), { type: 'module' });
       this.#worker.addEventListener('message', ({ data }) => {
         if (data.type === 'progress') this.#showProgress(data.loadedBytes, data.totalBytes);
         if (data.type === 'error') this.#pending?.reject(new Error(data.message));
@@ -246,7 +244,7 @@ export class DutchDictation extends HTMLElement {
       };
       this.#pending = { reply: replies[action], resolve: (value) => finish(resolve, value), reject: (error) => finish(reject, error) };
       try {
-        worker.postMessage({ action, onnx: REDUX_MODEL.onnx, modelBase, samples }, samples ? [samples.buffer] : []);
+        worker.postMessage({ action, modelBase, samples }, samples ? [samples.buffer] : []);
       } catch (error) {
         finish(reject, error);
       }

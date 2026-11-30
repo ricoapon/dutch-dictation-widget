@@ -2,7 +2,5 @@
 node_modules/
 .npm-cache/
 dist/
-dist-widget/
-public/models/*.tar.gz
-public/models/*.tar.gz.*.tmp
-public/models/onnx/
+/static/models/
+/public/models/

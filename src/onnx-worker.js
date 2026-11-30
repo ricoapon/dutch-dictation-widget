@@ -1,6 +1,7 @@
 import { decompress } from 'fzstd';
 import { configureOrtWeb, createAsrModel } from 'onnx-asr-web';
 import { SAMPLE_RATE } from './audio.js';
+import { modelDirectory, modelFiles, modelSource, modelTotalBytes } from './model.js';
 
 configureOrtWeb({
   numThreads: 1,
@@ -13,25 +14,23 @@ configureOrtWeb({
 
 const decoder = new TextDecoder();
 const modelCache = globalThis.caches?.open('dutch-speech-onnx-v1').catch(() => null);
-const nemo80 = { repo: 'ysdede/parakeet-tdt-0.6b-v2-onnx', file: 'nemo80.onnx' };
 const sessionOptions = { executionProviders: ['wasm'] };
-let modelFiles;
+let downloadedFiles;
 let recognizer;
 
 async function readBytes(response, expectedSize, onProgress) {
-  if (!onProgress || !response.body) return new Uint8Array(await response.arrayBuffer());
+  if (!response.body) return new Uint8Array(await response.arrayBuffer());
 
   const reader = response.body.getReader();
-  let bytes = new Uint8Array(expectedSize);
+  const bytes = new Uint8Array(expectedSize);
   let offset = 0;
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
     const end = offset + value.length;
     if (end > bytes.length) {
-      const expanded = new Uint8Array(Math.max(end, bytes.length * 2));
-      expanded.set(bytes);
-      bytes = expanded;
+      await reader.cancel();
+      throw new Error('The model file exceeded the expected size.');
     }
     bytes.set(value, offset);
     offset = end;
@@ -40,21 +39,28 @@ async function readBytes(response, expectedSize, onProgress) {
   return bytes.subarray(0, offset);
 }
 
-async function download(modelBase, { repo, file }, expectedSize, onProgress) {
-  const localUrl = new URL(`${repo}/${file}`, modelBase).href;
-  const remoteUrl = `https://huggingface.co/${repo}/resolve/main/${file}`;
+async function download(modelBase, file, expectedSize, onProgress) {
+  const localUrl = new URL(`${modelDirectory}${file}`, modelBase).href;
+  const remoteUrl = new URL(file, modelSource).href;
   const cache = await modelCache;
-  const cached = (url) => cache?.match(url).catch(() => null);
-  const localCache = await cached(localUrl);
-  if (localCache) return new Uint8Array(await localCache.arrayBuffer());
+  async function cached(url) {
+    const response = await cache?.match(url).catch(() => null);
+    if (!response) return null;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength === expectedSize) return bytes;
+    await cache.delete(url).catch(() => {});
+    return null;
+  }
 
-  self.postMessage({ type: 'asset', file });
+  const localCache = await cached(localUrl);
+  if (localCache) return localCache;
+
   let url = localUrl;
   let response = await fetch(localUrl).catch(() => null);
   if (!response?.ok || response.headers.get('content-type')?.includes('text/html')) {
     url = remoteUrl;
     const remoteCache = await cached(remoteUrl);
-    if (remoteCache) return new Uint8Array(await remoteCache.arrayBuffer());
+    if (remoteCache) return remoteCache;
     try {
       response = await fetch(remoteUrl);
     } catch {
@@ -64,46 +70,33 @@ async function download(modelBase, { repo, file }, expectedSize, onProgress) {
   }
 
   const bytes = await readBytes(response, expectedSize, onProgress);
+  if (bytes.byteLength !== expectedSize) throw new Error(`Incomplete download for ${file}.`);
   if (cache) await cache.put(url, new Response(bytes)).catch(() => {});
   return bytes;
 }
 
-async function loadFiles({ kind, repo, weights, fileBytes }, modelBase) {
-  const parakeet = kind === 'tdt';
-  const files = {
-    config: { repo, file: 'config.json' },
-    vocabulary: { repo, file: 'vocab.txt' },
-    preprocessor: parakeet ? { repo, file: 'nemo128.onnx' } : nemo80,
-    encoder: { repo, file: weights },
-  };
-  if (parakeet) files.joint = { repo, file: 'int8/decoder_joint-model.int8.onnx' };
-
+async function loadFiles(modelBase) {
   const loaded = {};
-  const totalBytes = fileBytes && Object.values(fileBytes).reduce((a, b) => a + b, 0);
   let completedBytes = 0;
   let lastUpdate = -Infinity;
 
-  for (const [key, resource] of Object.entries(files)) {
-    const { file } = resource;
-    const expectedSize = fileBytes?.[file];
+  for (const [key, [file, expectedSize]] of Object.entries(modelFiles)) {
     function progress(bytes, force = false) {
       const now = performance.now();
       if (!force && now - lastUpdate < 80) return;
       lastUpdate = now;
-      const loadedBytes = Math.min(totalBytes, completedBytes + Math.min(bytes, expectedSize));
-      self.postMessage({ type: 'progress', file, loadedBytes, totalBytes, progress: loadedBytes / totalBytes * 100 });
+      self.postMessage({ type: 'progress', loadedBytes: completedBytes + bytes, totalBytes: modelTotalBytes });
     }
-    loaded[key] = await download(modelBase, resource, expectedSize, totalBytes ? progress : undefined);
-    if (totalBytes) {
-      progress(expectedSize, true);
-      completedBytes += expectedSize;
-    }
+    loaded[key] = await download(modelBase, file, expectedSize, (bytes) => {
+      if (bytes < expectedSize) progress(bytes);
+    });
+    progress(expectedSize, true);
+    completedBytes += expectedSize;
   }
   return loaded;
 }
 
-async function createRecognizer({ kind }, files) {
-  const parakeet = kind === 'tdt';
+async function createRecognizer(files) {
   const urls = [];
   function modelUrl(bytes) {
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
@@ -113,13 +106,13 @@ async function createRecognizer({ kind }, files) {
 
   try {
     return await createAsrModel({
-      modelType: parakeet ? 'nemo-conformer-tdt' : 'nemo-conformer-ctc',
-      decoderKind: parakeet ? 'tdt' : 'ctc',
+      modelType: 'nemo-conformer-tdt',
+      decoderKind: 'tdt',
       config: JSON.parse(decoder.decode(files.config)),
       vocabularyText: decoder.decode(files.vocabulary),
       preprocessorModel: modelUrl(files.preprocessor),
-      encoderModel: modelUrl(parakeet ? decompress(files.encoder) : files.encoder),
-      decoderJointModel: parakeet ? modelUrl(files.joint) : undefined,
+      encoderModel: modelUrl(decompress(files.encoder)),
+      decoderJointModel: modelUrl(files.joint),
       sessionOptions,
     });
   } finally {
@@ -127,35 +120,27 @@ async function createRecognizer({ kind }, files) {
   }
 }
 
-self.addEventListener('message', async ({ data: { action = 'transcribe', onnx, modelBase, samples } }) => {
+self.addEventListener('message', async ({ data: { action, modelBase, samples } }) => {
   try {
-    const warm = Boolean(recognizer);
-    const loadStarted = performance.now();
-    if (!recognizer) modelFiles ??= await loadFiles(onnx, modelBase);
     if (action === 'preload') {
+      if (!recognizer) downloadedFiles ??= await loadFiles(modelBase);
       self.postMessage({ type: 'preloaded' });
       return;
     }
 
-    if (!recognizer) {
-      self.postMessage({ type: 'stage', stage: 'loading' });
-      recognizer = await createRecognizer(onnx, modelFiles);
-      modelFiles = undefined;
-    }
     if (action === 'prepare') {
+      recognizer ??= await createRecognizer(downloadedFiles);
+      downloadedFiles = undefined;
       self.postMessage({ type: 'prepared' });
       return;
     }
 
-    const loadMs = warm ? 0 : performance.now() - loadStarted;
-    self.postMessage({ type: 'stage', stage: 'transcribing' });
-    const started = performance.now();
     const result = await recognizer.transcribeSamples(samples, SAMPLE_RATE);
-    self.postMessage({ type: 'result', text: result.text.trim(), loadMs, warm, transcriptionMs: performance.now() - started });
+    self.postMessage({ type: 'result', text: result.text.trim() });
   } catch (error) {
     const detail = String(error?.message ?? error);
     const message = /bad_alloc|out of memory|failed to allocate memory/i.test(detail)
-      ? 'WebAssembly could not allocate enough memory. Try a smaller model.'
+      ? 'WebAssembly could not allocate enough memory for Parakeet Redux.'
       : detail;
     self.postMessage({ type: 'error', message });
   }

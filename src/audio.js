@@ -1,35 +1,8 @@
 export const SAMPLE_RATE = 16_000;
 export const MAX_SECONDS = 30;
 
-function validateLength(samples, sampleRate) {
-  if (samples / sampleRate > MAX_SECONDS) {
-    throw new Error(`Choose a clip of ${MAX_SECONDS} seconds or less.`);
-  }
-  if (samples === 0) throw new Error('The recording is empty.');
-}
-
-export async function decodeFile(file) {
-  if (file.size > 50 * 1024 * 1024) throw new Error('Choose an audio file under 50 MB.');
-
-  const decoder = new OfflineAudioContext(1, 1, SAMPLE_RATE);
-  let buffer;
-  try {
-    buffer = await decoder.decodeAudioData(await file.arrayBuffer());
-  } catch {
-    throw new Error('This browser could not decode the file. Try a WAV or MP3.');
-  }
-  validateLength(buffer.length, buffer.sampleRate);
-
-  const mono = new Float32Array(buffer.length);
-  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-    const samples = buffer.getChannelData(channel);
-    for (let i = 0; i < mono.length; i++) mono[i] += samples[i] / buffer.numberOfChannels;
-  }
-  return mono;
-}
-
 async function resample(samples, sourceRate) {
-  validateLength(samples.length, sourceRate);
+  if (samples.length === 0) throw new Error('De opname is leeg.');
   if (sourceRate === SAMPLE_RATE) return samples;
 
   const length = Math.round(samples.length * SAMPLE_RATE / sourceRate);
@@ -111,27 +84,4 @@ export async function openMicrophone(onProgress) {
   }
 
   return { stop: () => (stopPromise ??= finish()) };
-}
-
-export function createPlayback(samples) {
-  const bytes = new ArrayBuffer(44 + samples.length * 2);
-  const view = new DataView(bytes);
-  view.setUint32(0, 0x52494646); // RIFF
-  view.setUint32(4, bytes.byteLength - 8, true);
-  view.setUint32(8, 0x57415645); // WAVE
-  view.setUint32(12, 0x666d7420); // fmt
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, SAMPLE_RATE, true);
-  view.setUint32(28, SAMPLE_RATE * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  view.setUint32(36, 0x64617461); // data
-  view.setUint32(40, samples.length * 2, true);
-  for (let i = 0; i < samples.length; i++) {
-    const sample = Math.max(-1, Math.min(1, samples[i]));
-    view.setInt16(44 + 2 * i, sample * (sample < 0 ? 32768 : 32767), true);
-  }
-  return new Blob([bytes], { type: 'audio/wav' });
 }

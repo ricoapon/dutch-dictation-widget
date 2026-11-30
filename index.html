@@ -2,25 +2,23 @@
 <html lang="nl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#f8f5fa" />
-    <title>Dicteren in de zorg</title>
+    <title>Dicteertest</title>
     <link rel="stylesheet" href="./src/styles.css" />
-    <script type="module" src="./src/dutch-dictation.js"></script>
+    <script type="module" src="./src/main.js"></script>
   </head>
   <body>
     <main>
-      <header class="page-header">
-        <h1>Dicteren in de zorg</h1>
-        <p>Spreek een korte overdracht in of typ zelf.</p>
-      </header>
-
-      <section class="card" aria-labelledby="notes-heading">
-        <h2 id="notes-heading">Je overdracht</h2>
-        <dutch-dictation for="notes" preload="idle"></dutch-dictation>
-        <label for="notes">Notities</label>
-        <textarea id="notes" rows="6" placeholder="Schrijf hier je overdracht…" spellcheck="true"></textarea>
-      </section>
+      <h1>Dicteertest</h1>
+      <div class="card">
+        <dutch-dictation preload="idle"></dutch-dictation>
+        <section class="transcript" aria-labelledby="transcript-heading">
+          <h2 id="transcript-heading">Transcriptie</h2>
+          <div id="transcript" role="log" aria-labelledby="transcript-heading"></div>
+          <p class="transcript-placeholder">Je ingesproken tekst verschijnt hier.</p>
+        </section>
+      </div>
     </main>
   </body>
 </html>

@@ -22,6 +22,12 @@ template.innerHTML = `
     :host { display: block; font: inherit; color: inherit; }
     [hidden] { display: none !important; }
     button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: var(--dictation-button-width, auto);
+      min-height: 52px;
       font: inherit;
       font-weight: 700;
       padding: 14px 18px;
@@ -31,12 +37,23 @@ template.innerHTML = `
       color: #fff;
       cursor: pointer;
     }
-    button:hover:not(:disabled) { filter: brightness(.9); }
+    @media (hover: hover) {
+      button:hover:not(:disabled) { filter: brightness(.9); }
+    }
+    button[data-recording] { background: #9a3651; }
+    button[data-recording]::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      flex: none;
+      border-radius: 50%;
+      background: currentColor;
+    }
     button:focus-visible { outline: 3px solid var(--dictation-accent, #70458b); outline-offset: 3px; }
     button:disabled { opacity: .72; cursor: wait; }
     p, .download { color: var(--dictation-muted, #71677a); font-size: .94em; }
     p { margin: 10px 0 0; }
-    progress { width: min(100%, 400px); height: 12px; accent-color: var(--dictation-accent, #70458b); }
+    progress { width: var(--dictation-progress-width, min(100%, 400px)); height: 12px; accent-color: var(--dictation-accent, #70458b); }
     .download { display: grid; gap: 4px; margin-top: 8px; }
   </style>
   <button type="button"></button>
@@ -279,6 +296,7 @@ export class DutchDictation extends HTMLElement {
     const button = this.shadowRoot.querySelector('button');
     button.textContent = states[state][0];
     button.disabled = ['initializing', 'microphone', 'transcribing'].includes(state);
+    button.toggleAttribute('data-recording', state === 'recording');
     this.shadowRoot.querySelector('#status').textContent = message;
     this.shadowRoot.querySelector('.download').hidden = state !== 'downloading';
     if (state !== previous) this.#emit('dictation-state', { state, previous });

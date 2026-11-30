@@ -1,6 +1,6 @@
-# Dicteren in de zorg
+# Dicteertest
 
-A Dutch dictation demo that runs Parakeet Redux in the browser using WebAssembly. The widget inserts the transcript at the cursor in the notes field. Recordings stay on the device.
+A Dutch dictation test that runs Parakeet Redux in the browser using WebAssembly. The widget adds each recording's text to a read-only transcript. Recordings stay on the device.
 
 ## Run locally
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open [the homepage](http://localhost:5173/). During idle time, the widget starts fetching the approximately 153 MB model and shows download progress. **Bereid dicteren voor** initializes the recognizer. **Start dicteren** opens the microphone, and **Stop met dicteren** inserts the transcript. Recordings stop automatically at 30 seconds. Browsers can reuse the model via Cache Storage.
+Open [the homepage](http://localhost:5173/). During idle time, the widget starts fetching the approximately 153 MB model and shows download progress. **Bereid dicteren voor** initializes the recognizer. **Start dicteren** opens the microphone, and **Stop met dicteren** adds the recognized text to the transcript. Recordings stop automatically at 30 seconds. Browsers can reuse the model via Cache Storage.
 
 Run `npm run download:model` to serve the model locally from `static/models/`. An app without a local copy can fetch the files from Hugging Face at runtime. Microphone capture needs HTTPS or localhost. [Parakeet Redux model and attribution](https://huggingface.co/Olicorne/parakeet-tdt-0.6b-v3-redux-onnx)
 

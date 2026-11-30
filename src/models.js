@@ -1,6 +1,7 @@
 export const MODELS = [
   { id: 'whisper-tiny', name: 'Whisper Tiny', detail: 'Multilingual · Transformers.js · q8', size: '~41 MB', repository: 'Xenova/whisper-tiny' },
   { id: 'whisper-base', name: 'Whisper Base', detail: 'Multilingual · Transformers.js · q8', size: '~77 MB', repository: 'Xenova/whisper-base' },
+  { id: 'whisper-small', name: 'Whisper Small', detail: 'Multilingual · Transformers.js · q8', size: '~249 MB', repository: 'Xenova/whisper-small' },
   { id: 'whisper-medium', name: 'Whisper Medium', detail: 'Multilingual · Transformers.js · q8', size: '~776 MB', repository: 'Xenova/whisper-medium' },
   {
     id: 'whisper-large-v3-turbo',

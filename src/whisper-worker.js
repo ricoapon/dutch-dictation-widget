@@ -11,7 +11,18 @@ env.backends.onnx.wasm.wasmPaths = {
 
 let transcriber;
 
+function describeFailure(error, stage) {
+  const detail = String(error?.message ?? error);
+  const runtimeCode = detail.match(/^\d+$|model execution: "(\d+)"/i);
+  if (runtimeCode) return `WebAssembly returned runtime code ${runtimeCode[1] ?? runtimeCode[0]} while ${stage}.`;
+  if (stage === 'loading the model' && error instanceof TypeError && /fetch|network/i.test(detail)) {
+    return 'Could not fetch the model files. Check that your browser can reach Hugging Face and try again.';
+  }
+  return detail;
+}
+
 self.addEventListener('message', async ({ data: { repository, dtype = 'q8', samples } }) => {
+  let stage = 'loading the model';
   try {
     const warm = Boolean(transcriber);
     const loadStarted = performance.now();
@@ -29,16 +40,14 @@ self.addEventListener('message', async ({ data: { repository, dtype = 'q8', samp
     }
     const loadMs = warm ? 0 : performance.now() - loadStarted;
 
-    self.postMessage({ type: 'stage', stage: 'transcribing' });
+    stage = 'transcribing';
+    self.postMessage({ type: 'stage', stage });
     const started = performance.now();
     const result = await transcriber(samples, { language: 'dutch', task: 'transcribe' });
     self.postMessage({
       type: 'result', text: result.text.trim(), loadMs, warm, transcriptionMs: performance.now() - started,
     });
   } catch (error) {
-    const message = !transcriber && error instanceof TypeError && /fetch|network/i.test(error.message)
-      ? 'Could not fetch the model files. Check that your browser can reach Hugging Face and try again.'
-      : (error?.message ?? String(error));
-    self.postMessage({ type: 'error', message });
+    self.postMessage({ type: 'error', message: describeFailure(error, stage) });
   }
 });

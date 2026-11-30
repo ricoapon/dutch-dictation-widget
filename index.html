@@ -9,18 +9,16 @@
     <script type="module" src="./src/main.js"></script>
   </head>
   <body>
-    <template id="dictation-demo">
-      <main>
-        <h1>Dicteertest</h1>
-        <div class="card">
-          <dutch-dictation preload="idle"></dutch-dictation>
-          <section class="transcript" aria-labelledby="transcript-heading">
-            <h2 id="transcript-heading">Transcriptie</h2>
-            <div id="transcript" role="log" aria-labelledby="transcript-heading"></div>
-            <p class="transcript-placeholder">Je ingesproken tekst verschijnt hier.</p>
-          </section>
-        </div>
-      </main>
-    </template>
+    <main>
+      <h1>Dicteertest</h1>
+      <div class="card">
+        <dutch-dictation preload="idle"></dutch-dictation>
+        <section class="transcript" aria-labelledby="transcript-heading">
+          <h2 id="transcript-heading">Transcriptie</h2>
+          <div id="transcript" role="log" aria-labelledby="transcript-heading"></div>
+          <p class="transcript-placeholder">Je ingesproken tekst verschijnt hier.</p>
+        </section>
+      </div>
+    </main>
   </body>
 </html>

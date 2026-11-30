@@ -9,7 +9,6 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         demo: resolve(import.meta.dirname, 'index.html'),
-        embed: resolve(import.meta.dirname, 'embed.html'),
         widget: resolve(import.meta.dirname, 'src/dutch-dictation.js'),
       },
       output: {

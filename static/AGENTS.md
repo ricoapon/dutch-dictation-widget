@@ -1,6 +1,6 @@
 # dutch-dictation-widget
 
-Use these instructions to add Dutch speech recognition to an existing plain HTML page. Preserve the page's style and use its existing text field or answer display. Replace any previous dictation iframe with the JavaScript integration below.
+Use these instructions to add Dutch speech recognition to an existing plain HTML page. Preserve the page's style and use its existing text field or answer display.
 
 The public module is [widget.js](https://dutchdictationwidget.ricoapon.nl/widget.js). Use the absolute URL so the script loads from the widget site even when the exercise is hosted elsewhere. The widget runs Parakeet Redux in the browser using WebAssembly. The microphone audio stays on the device.
 

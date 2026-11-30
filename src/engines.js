@@ -44,7 +44,8 @@ async function runWorker(model, samples, signal, onUpdate) {
       worker.addEventListener('message', message);
       worker.addEventListener('error', failed);
       const copy = samples.slice();
-      worker.postMessage({ repository: model.repository, dtype: model.dtype, onnx: model.onnx, samples: copy }, [copy.buffer]);
+      const modelBase = new URL(`${import.meta.env.BASE_URL}models/onnx/`, document.baseURI).href;
+      worker.postMessage({ repository: model.repository, dtype: model.dtype, onnx: model.onnx, modelBase, samples: copy }, [copy.buffer]);
       return () => {
         worker.removeEventListener('message', message);
         worker.removeEventListener('error', failed);

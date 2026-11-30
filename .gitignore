@@ -4,3 +4,4 @@ node_modules/
 dist/
 public/models/*.tar.gz
 public/models/*.tar.gz.*.tmp
+public/models/onnx/

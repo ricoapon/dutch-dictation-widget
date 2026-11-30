@@ -17,7 +17,11 @@ const nemo80 = { repo: 'ysdede/parakeet-tdt-0.6b-v2-onnx', file: 'nemo80.onnx' }
 const sessionOptions = { executionProviders: ['wasm'] };
 let recognizer;
 
-async function download(repo, file) {
+async function download(modelBase, repo, file) {
+  const local = await fetch(new URL(`${repo}/${file}`, modelBase)).catch(() => null);
+  if (local?.ok && !local.headers.get('content-type')?.includes('text/html')) {
+    return new Uint8Array(await local.arrayBuffer());
+  }
   const url = `https://huggingface.co/${repo}/resolve/main/${file}`;
   const cache = await modelCache;
   const cached = await cache?.match(url).catch(() => null);
@@ -36,10 +40,10 @@ async function download(repo, file) {
   return new Uint8Array(bytes);
 }
 
-async function createRecognizer({ kind, repo, weights }) {
+async function createRecognizer({ kind, repo, weights }, modelBase) {
   const parakeet = kind === 'tdt';
-  const config = JSON.parse(decoder.decode(await download(repo, 'config.json')));
-  const vocabularyText = decoder.decode(await download(repo, 'vocab.txt'));
+  const config = JSON.parse(decoder.decode(await download(modelBase, repo, 'config.json')));
+  const vocabularyText = decoder.decode(await download(modelBase, repo, 'vocab.txt'));
   const urls = [];
   function modelUrl(bytes) {
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
@@ -49,10 +53,10 @@ async function createRecognizer({ kind, repo, weights }) {
 
   try {
     const preprocessor = parakeet ? { repo, file: 'nemo128.onnx' } : nemo80;
-    const preprocessorModel = modelUrl(await download(preprocessor.repo, preprocessor.file));
-    const encoder = await download(repo, weights);
+    const preprocessorModel = modelUrl(await download(modelBase, preprocessor.repo, preprocessor.file));
+    const encoder = await download(modelBase, repo, weights);
     const encoderModel = modelUrl(parakeet ? decompress(encoder) : encoder);
-    const decoderJointModel = parakeet ? modelUrl(await download(repo, 'int8/decoder_joint-model.int8.onnx')) : undefined;
+    const decoderJointModel = parakeet ? modelUrl(await download(modelBase, repo, 'int8/decoder_joint-model.int8.onnx')) : undefined;
     self.postMessage({ type: 'stage', stage: 'loading' });
     return await createAsrModel({
       modelType: parakeet ? 'nemo-conformer-tdt' : 'nemo-conformer-ctc',
@@ -69,13 +73,13 @@ async function createRecognizer({ kind, repo, weights }) {
   }
 }
 
-self.addEventListener('message', async ({ data: { onnx, samples } }) => {
+self.addEventListener('message', async ({ data: { onnx, modelBase, samples } }) => {
   try {
     const warm = Boolean(recognizer);
     const loadStarted = performance.now();
     if (!recognizer) {
       self.postMessage({ type: 'stage', stage: 'loading' });
-      recognizer = await createRecognizer(onnx);
+      recognizer = await createRecognizer(onnx, modelBase);
     }
     const loadMs = warm ? 0 : performance.now() - loadStarted;
     self.postMessage({ type: 'stage', stage: 'transcribing' });

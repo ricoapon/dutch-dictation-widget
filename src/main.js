@@ -187,7 +187,8 @@ function showRunUpdate(model, update) {
   if (update.type === 'progress') {
     progress.hidden = false;
     progress.value = update.progress;
-    status('run-status', `Loading ${update.file} · ${Math.round(update.progress)}%`);
+    const item = update.loadedBytes === undefined ? update.file : 'model files';
+    status('run-status', `Loading ${item} · ${Math.round(update.progress)}%`);
     return;
   }
   progress.hidden = true;

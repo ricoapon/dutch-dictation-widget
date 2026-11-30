@@ -9,6 +9,22 @@ export const VOSK_MODELS = [
   },
 ];
 
+export const REDUX_MODEL = {
+  id: 'parakeet-redux', name: 'Parakeet Redux', detail: 'Multilingual · compressed 2-bit encoder', size: '~153 MB download',
+  onnx: {
+    kind: 'tdt',
+    repo: 'Olicorne/parakeet-tdt-0.6b-v3-redux-onnx',
+    weights: 'w2a8/encoder-model.w2a8.onnx.zst',
+    fileBytes: {
+      'config.json': 97,
+      'vocab.txt': 93_939,
+      'nemo128.onnx': 139_764,
+      'w2a8/encoder-model.w2a8.onnx.zst': 134_781_584,
+      'int8/decoder_joint-model.int8.onnx': 18_203_490,
+    },
+  },
+};
+
 export const MODELS = [
   { id: 'whisper-tiny', name: 'Whisper Tiny', detail: 'Multilingual · Transformers.js · q8', size: '~41 MB', repository: 'Xenova/whisper-tiny' },
   { id: 'whisper-base', name: 'Whisper Base', detail: 'Multilingual · Transformers.js · q8', size: '~77 MB', repository: 'Xenova/whisper-base' },
@@ -30,10 +46,7 @@ export const MODELS = [
     id: 'citrinet-nl', name: 'Dutch Citrinet', detail: 'Dutch · ONNX · FP32', size: '~142 MB',
     onnx: { kind: 'nemo-ctc', repo: 'OpenVoiceOS/neongeckocom-stt_nl_citrinet_512_gamma_0_25_onnx', weights: 'model.onnx' },
   },
-  {
-    id: 'parakeet-redux', name: 'Parakeet Redux', detail: 'Multilingual · compressed 2-bit encoder', size: '~153 MB download',
-    onnx: { kind: 'tdt', repo: 'Olicorne/parakeet-tdt-0.6b-v3-redux-onnx', weights: 'w2a8/encoder-model.w2a8.onnx.zst' },
-  },
+  REDUX_MODEL,
 ];
 
 export function voskArchive(source) {

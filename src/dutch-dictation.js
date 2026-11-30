@@ -1,7 +1,8 @@
 import { MAX_SECONDS, openMicrophone } from './audio.js';
 import { modelTotalBytes } from './model.js';
+import workerAsset from './onnx-worker.js?worker&url';
 
-const modelBase = new URL(import.meta.env.BASE_URL, document.baseURI).href;
+const modelBase = new URL(import.meta.env.DEV ? '../' : './', import.meta.url).href;
 const toMB = (bytes) => Math.round(bytes / 1_000_000);
 const replies = { preload: 'preloaded', prepare: 'prepared', transcribe: 'result' };
 const states = {
@@ -67,6 +68,7 @@ template.innerHTML = `
 export class DutchDictation extends HTMLElement {
   #state = 'idle';
   #worker;
+  #workerBootstrap;
   #pending;
   #preloadJob;
   #prepareJob;
@@ -78,7 +80,7 @@ export class DutchDictation extends HTMLElement {
 
   constructor() {
     super();
-    const root = this.attachShadow({ mode: 'open' });
+    const root = this.attachShadow({ mode: 'open', delegatesFocus: true });
     root.append(template.content.cloneNode(true));
     root.querySelector('button').addEventListener('click', () => {
       const action = this.#capture ? this.stop() : this.#ready ? this.start() : this.prepare();
@@ -243,7 +245,16 @@ export class DutchDictation extends HTMLElement {
   #request(action, samples) {
     if (!this.isConnected) throw new DOMException('Dictation widget is disconnected.', 'AbortError');
     if (!this.#worker) {
-      this.#worker = new Worker(new URL('./onnx-worker.js', import.meta.url), { type: 'module' });
+      const script = new URL(workerAsset, import.meta.url);
+      if (script.origin !== window.origin) {
+        // The worker entry must share the page's origin. Its module import can use CORS.
+        this.#workerBootstrap = URL.createObjectURL(new Blob(
+          [`import ${JSON.stringify(script.href)};`],
+          { type: 'text/javascript' },
+        ));
+      }
+      this.#worker = new Worker(this.#workerBootstrap ?? script.href, { type: 'module' });
+      this.#worker.addEventListener('message', () => this.#releaseWorkerBootstrap(), { once: true });
       this.#worker.addEventListener('message', ({ data }) => {
         if (data.type === 'progress') this.#showProgress(data.loadedBytes, data.totalBytes);
         if (data.type === 'error') this.#pending?.reject(new Error(data.message));
@@ -272,8 +283,15 @@ export class DutchDictation extends HTMLElement {
     this.#pending?.reject(new DOMException('Recognition stopped.', 'AbortError'));
     this.#worker?.terminate();
     this.#worker = undefined;
+    this.#releaseWorkerBootstrap();
     this.#downloaded = false;
     this.#ready = false;
+  }
+
+  #releaseWorkerBootstrap() {
+    if (!this.#workerBootstrap) return;
+    URL.revokeObjectURL(this.#workerBootstrap);
+    this.#workerBootstrap = undefined;
   }
 
   #modelFailure(error) {

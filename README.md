@@ -11,9 +11,35 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite, usually `http://localhost:5173`, in each browser. Record up to 30 seconds, or choose a short WAV/MP3. You can use the Dutch test sentence as the reference before recording it. Click **Transcribe audio**, then change the model and run again. The results table keeps runs for the current clip. Editing the reference recalculates word error rate for every row.
+Open [the dictation demo](http://localhost:5173/dictation.html) or use the demo link on the lab homepage. The demo recreates the purple styling of the [Talent voor Taal reference page](https://talentvoortaal.ricoapon.nl/assets/taaltempo_in_de_zorg_versie4.html).
+
+To compare models, open the root URL printed by Vite in each browser. Record up to 30 seconds, or choose a short WAV/MP3. You can use the Dutch test sentence as the reference before recording it. Click **Transcribe audio**, then change the model and run again. The results table keeps runs for the current clip. Editing the reference recalculates word error rate for every row.
 
 Run `npm run build` and then `npm run preview` to test the static output on port 4173. To test another device, serve the contents of `dist/` on an HTTPS static host. Microphone capture needs HTTPS or loopback. The page can also compare uploaded files in a browser without microphone access. [Secure context and microphone requirements](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
+
+## Add the dictation widget to plain HTML
+
+Run `npm run build:widget`. Upload the **contents** of `dist-widget/` into `/speech/v1/` on the HTML page's HTTPS origin. Keep the relative paths intact so the module can load its worker and WebAssembly runtime. Node.js is used for the build. The deployed site is static.
+
+```html
+<script type="module" src="/speech/v1/redux.js"></script>
+<dutch-dictation for="notes"></dutch-dictation>
+<label for="notes">Notities</label>
+<textarea id="notes"></textarea>
+```
+
+By default, **Bereid dicteren voor** starts the first model download of about 153 MB. The widget draws the progress bar and shows a separate initialization status. **Start dicteren** opens the microphone. **Stop met dicteren** transcribes the recording locally and inserts the text at the cursor in the field named by `for`, replacing any selected text and firing its `input` event. Recordings stop automatically at 30 seconds.
+
+The demo adds `preload="idle"` so the browser starts fetching the model when the page is idle. A host can also call `widget.preload()`, which resolves after the model files are available. `widget.prepare()` fetches any missing files and initializes the recognizer. Both methods leave the microphone closed. The widget exposes its current state as `widget.state`. The following events bubble and their payloads are on `event.detail`.
+
+| Event | Payload |
+| --- | --- |
+| `dictation-progress` | `{ loadedBytes, totalBytes }` for the Redux model files, including cached bytes |
+| `dictation-state` | `{ state, previous }`. States include `idle`, `downloading`, `downloaded`, `initializing`, `ready`, `microphone`, `recording`, `transcribing`, and `error`. |
+| `dictation-result` | `{ text }`, which can be empty if no speech was recognized. Omit `for` to handle the text entirely in your own listener. |
+| `dictation-error` | `{ phase, message, reason }` with a Dutch message and technical details |
+
+The widget build includes the five Redux model files if present in `public/models/onnx/Olicorne/parakeet-tdt-0.6b-v3-redux-onnx/`. It otherwise fetches the weights from Hugging Face at runtime. The browser reuses model files via Cache Storage when available. If the browser clears site data, it fetches them again. Keep `ATTRIBUTION.txt` alongside the local weights when uploading them. [Parakeet Redux ONNX and model attribution](https://huggingface.co/Olicorne/parakeet-tdt-0.6b-v3-redux-onnx)
 
 ## Vosk download and cache
 
@@ -56,5 +82,3 @@ Use the same WAV and reference in Chrome, Edge, Firefox, and Safari where availa
 - **Model load** measures initialization and any model download during the run. A browser or Vosk cache can make the first run in a tab faster. **Warm** means that the recognizer is already initialized in this tab. The lab keeps one ONNX model and one Vosk model initialized at a time.
 - **Transcription** starts once the model has loaded. The input to all engines is mono 16 kHz PCM.
 - **WER** divides word insertions, deletions, and substitutions by reference word count. The app ignores casing and punctuation for scoring. Spoken and written forms such as `twee` and `2` remain distinct. Insertions can make WER exceed 100 percent.
-
-After device testing, the audio and recognition modules can become the basis of a versioned JavaScript module served by URL. A plain HTML page could import that module to provide record, stop, and transcript controls. The model choice should follow the timings and transcripts from the target browsers.

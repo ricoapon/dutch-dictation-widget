@@ -9,6 +9,7 @@
     "dev": "vite",
     "prebuild": "node scripts/download-vosk.mjs",
     "build": "vite build",
+    "build:widget": "vite build --mode widget",
     "preview": "vite preview",
     "download:vosk": "node scripts/download-vosk.mjs"
   },

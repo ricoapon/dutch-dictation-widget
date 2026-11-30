@@ -55,3 +55,9 @@ dutch-dictation {
 #transcript p + p { margin-top: .65rem; }
 .transcript-placeholder { color: var(--dictation-muted); }
 #transcript:not(:empty) + .transcript-placeholder { display: none; }
+
+.embedded { background: transparent; }
+.embedded body { padding: 0; }
+.embedded main { max-width: none; padding: 8px; }
+.embedded h1, .embedded .transcript { display: none; }
+.embedded .card { padding: 0; border: 0; background: transparent; box-shadow: none; }

@@ -1,6 +1,8 @@
-# Dicteertest
+# dutch-dictation-widget
 
 A Dutch dictation test that runs Parakeet Redux in the browser using WebAssembly. The widget adds each recording's text to a read-only transcript. Recordings stay on the device.
+
+To add the widget to a plain HTML page, give your AI assistant the [integration instructions](https://dutchdictationwidget.ricoapon.nl/AGENTS.md) together with your HTML. The source is `static/AGENTS.md`. Vite publishes it at `/AGENTS.md` alongside the demo.
 
 ## Run locally
 

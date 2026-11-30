@@ -36,6 +36,7 @@ export default defineConfig(({ mode }) => {
     base: './',
     publicDir: widgetOnly ? false : 'public',
     plugins: widgetOnly ? [includeWidgetModel()] : [],
+    server: { watch: { ignored: ['**/dist-widget/**'] } },
     build: {
       assetsInlineLimit: 0,
       outDir: widgetOnly ? 'dist-widget' : 'dist',

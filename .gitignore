@@ -1,1 +1,5 @@
 .idea
+node_modules/
+.npm-cache/
+dist/
+public/models/*.tar.gz

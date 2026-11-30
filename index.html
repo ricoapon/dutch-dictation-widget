@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#142e2b" />
+    <meta name="description" content="Compare in-browser Dutch speech recognition models using the same audio." />
+    <title>Dutch Speech Lab</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="shell hero-inner">
+        <div>
+          <h1>Dutch Speech Lab</h1>
+          <p>Compare speech recognition models using the same Dutch recording.</p>
+        </div>
+        <ul class="capabilities" id="capabilities" aria-label="Browser capabilities"></ul>
+      </div>
+    </header>
+
+    <main class="shell layout">
+      <section class="panel audio-panel" aria-labelledby="audio-title">
+        <h2 id="audio-title">Audio</h2>
+        <p class="muted">Record or choose an audio file up to 30 seconds long.</p>
+        <div class="actions audio-actions">
+          <button class="primary" id="record" type="button">Record microphone</button>
+          <button class="secondary" id="choose-file" type="button">Choose audio file</button>
+          <input id="file" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac" hidden />
+        </div>
+        <p class="audio-status" id="audio-status" role="status">No audio selected.</p>
+        <audio id="playback" controls hidden aria-label="Play the prepared recording"></audio>
+        <div class="reference">
+          <label for="reference">Reference transcript <span class="muted">(optional)</span></label>
+          <p class="muted" id="reference-help">Enter what was said to calculate word error rate.</p>
+          <textarea id="reference" rows="3" lang="nl" maxlength="1500" aria-describedby="reference-help" placeholder="Typ hier de gesproken tekst…"></textarea>
+          <button class="text-button" id="sample-reference" type="button">Use a Dutch test sentence</button>
+        </div>
+      </section>
+
+      <section class="panel model-panel" aria-labelledby="models-title">
+        <h2 id="models-title">Recognition model</h2>
+        <fieldset id="models" aria-labelledby="models-title"></fieldset>
+        <div class="backend">
+          <label for="backend">Whisper runtime</label>
+          <select id="backend">
+            <option value="wasm">WebAssembly</option>
+            <option value="webgpu">WebGPU</option>
+          </select>
+        </div>
+        <div class="actions run-actions">
+          <button class="primary" id="run" type="button" disabled>Transcribe audio</button>
+          <button class="secondary" id="cancel" type="button" hidden>Cancel run</button>
+        </div>
+        <p class="muted run-status" id="run-status" role="status">Audio is processed on this device. Models load on first use.</p>
+        <progress id="progress" aria-label="Model file download progress" max="100" hidden></progress>
+      </section>
+
+      <section class="panel results-panel" aria-labelledby="results-title">
+        <div class="section-header">
+          <h2 id="results-title">Transcription results</h2>
+          <button class="text-button" id="clear" type="button" hidden>Clear results</button>
+        </div>
+        <p class="muted results-empty" id="results-empty">Run a model to see its transcript and timing here.</p>
+        <div class="table-scroll" id="result-table" role="region" tabindex="0" aria-label="Transcription results table" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Model and runtime</th>
+                <th scope="col">Transcript</th>
+                <th scope="col">Model load</th>
+                <th scope="col">Transcription</th>
+                <th scope="col"><abbr title="Word error rate">WER</abbr></th>
+              </tr>
+            </thead>
+            <tbody id="results"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

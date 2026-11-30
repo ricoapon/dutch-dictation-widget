@@ -80,7 +80,9 @@ async function loadVosk(signal) {
     });
     return model;
   } catch (error) {
-    model.terminate();
+    // This version of vosk-browser can only shut down a fully loaded native model.
+    if (model.ready) model.terminate();
+    else model.worker.terminate();
     throw error;
   }
 }

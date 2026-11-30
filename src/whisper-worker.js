@@ -36,6 +36,9 @@ self.addEventListener('message', async ({ data: { repository, dtype = 'q8', samp
       type: 'result', text: result.text.trim(), loadMs, warm, transcriptionMs: performance.now() - started,
     });
   } catch (error) {
-    self.postMessage({ type: 'error', message: error?.message ?? String(error) });
+    const message = !transcriber && error instanceof TypeError && /fetch|network/i.test(error.message)
+      ? 'Could not fetch the model files. Check that your browser can reach Hugging Face and try again.'
+      : (error?.message ?? String(error));
+    self.postMessage({ type: 'error', message });
   }
 });

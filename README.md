@@ -17,7 +17,7 @@ Run `npm run build` and then `npm run preview` to test the static output on port
 
 ## Vosk download and cache
 
-The first `npm run dev` or `npm run build` downloads the compact Dutch model from Alpha Cephei and converts it to the archive format used by vosk-browser. Later runs reuse `public/models/vosk-model-small-nl-0.22.tar.gz`. Vite copies it into `dist/models/` for deployment, and Git ignores the cached model. [Official model ZIP](https://alphacephei.com/vosk/models/vosk-model-small-nl-0.22.zip) · [vosk-browser model requirements](https://www.npmjs.com/package/vosk-browser)
+The first `npm run dev` or `npm run build` downloads the compact Dutch model from Alpha Cephei and converts it to the archive format used by vosk-browser. Later runs reuse `public/models/vosk-model-small-nl-0.22-browser.tar.gz`. Vite copies it into `dist/models/` for deployment, and Git ignores the cached model. [Official model ZIP](https://alphacephei.com/vosk/models/vosk-model-small-nl-0.22.zip) · [vosk-browser model requirements](https://www.npmjs.com/package/vosk-browser)
 
 If the download fails during development, Vite still starts with Whisper available. `npm run download:vosk` retries the download. A production build requires a cached Vosk model or a successful download.
 

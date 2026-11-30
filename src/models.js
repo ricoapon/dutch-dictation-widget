@@ -13,4 +13,4 @@ export const MODELS = [
   { id: 'vosk-nl', name: 'Vosk Small Dutch', detail: 'Dutch · vosk-browser · WebAssembly', size: '~39 MB' },
 ];
 
-export const VOSK_ARCHIVE = 'models/vosk-model-small-nl-0.22.tar.gz';
+export const VOSK_ARCHIVE = 'models/vosk-model-small-nl-0.22-browser.tar.gz';

@@ -14,6 +14,16 @@ const modelUrl = `https://alphacephei.com/vosk/models/${model}.zip`;
 const archive = fileURLToPath(new URL(`../public/${VOSK_ARCHIVE}`, import.meta.url));
 
 async function addEntries(pack, entries) {
+  // The Vosk worker extracts the archive into its own filesystem. Create its
+  // directories before their files, even when the ZIP omits directory members.
+  const directories = new Set();
+  for (const [name] of entries) {
+    const parts = name.split('/');
+    for (let depth = 1; depth < parts.length; depth++) {
+      directories.add(`${parts.slice(0, depth).join('/')}/`);
+    }
+  }
+  for (const name of directories) pack.entry({ name, type: 'directory' });
   for (const [name, bytes] of entries) {
     const buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     await new Promise((resolve, reject) => {

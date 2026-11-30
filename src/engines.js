@@ -1,5 +1,5 @@
 import { SAMPLE_RATE } from './audio.js';
-import { VOSK_ARCHIVE } from './models.js';
+import { voskArchive } from './models.js';
 
 let whisper;
 let vosk;
@@ -54,8 +54,8 @@ async function runWhisper(model, samples, signal, onUpdate) {
   }
 }
 
-async function loadVosk(signal) {
-  const archive = new URL(`${import.meta.env.BASE_URL}${VOSK_ARCHIVE}`, document.baseURI).href;
+async function loadVosk(source, signal) {
+  const archive = new URL(`${import.meta.env.BASE_URL}${voskArchive(source)}`, document.baseURI).href;
   const response = await fetch(archive, { method: 'HEAD', signal });
   if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
     throw new Error('The Dutch Vosk model is missing. Run npm run download:vosk or deploy the full dist/ directory.');
@@ -124,21 +124,25 @@ async function recognizeWithVosk(model, samples, signal) {
   }
 }
 
-async function runVosk(samples, signal, onUpdate) {
+async function runVosk(model, samples, signal, onUpdate) {
+  if (vosk?.source !== model.source) {
+    vosk?.recognizerModel.terminate();
+    vosk = undefined;
+  }
   const warm = Boolean(vosk);
   const loadStarted = performance.now();
   try {
     if (!vosk) {
       onUpdate({ type: 'stage', stage: 'loading' });
-      vosk = await loadVosk(signal);
+      vosk = { source: model.source, recognizerModel: await loadVosk(model.source, signal) };
     }
     const loadMs = warm ? 0 : performance.now() - loadStarted;
     onUpdate({ type: 'stage', stage: 'transcribing' });
     const started = performance.now();
-    const text = await recognizeWithVosk(vosk, samples, signal);
+    const text = await recognizeWithVosk(vosk.recognizerModel, samples, signal);
     return { text, loadMs, warm, transcriptionMs: performance.now() - started };
   } catch (error) {
-    vosk?.terminate();
+    vosk?.recognizerModel.terminate();
     vosk = undefined;
     throw error;
   }
@@ -146,5 +150,5 @@ async function runVosk(samples, signal, onUpdate) {
 
 export function transcribe(model, samples, signal, onUpdate) {
   if (model.repository) return runWhisper(model, samples, signal, onUpdate);
-  return runVosk(samples, signal, onUpdate);
+  return runVosk(model, samples, signal, onUpdate);
 }

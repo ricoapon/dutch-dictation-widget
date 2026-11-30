@@ -17,9 +17,9 @@ Run `npm run build` and then `npm run preview` to test the static output on port
 
 ## Vosk download and cache
 
-The first `npm run dev` or `npm run build` downloads the compact Dutch model from Alpha Cephei and converts it to the archive format used by vosk-browser. Later runs reuse `public/models/vosk-model-small-nl-0.22-browser.tar.gz`. Vite copies it into `dist/models/` for deployment, and Git ignores the cached model. [Official model ZIP](https://alphacephei.com/vosk/models/vosk-model-small-nl-0.22.zip) · [vosk-browser model requirements](https://www.npmjs.com/package/vosk-browser)
+The first `npm run dev` or `npm run build` downloads the compact and dynamic-graph Dutch models from Alpha Cephei and converts them to the archive format used by vosk-browser. Later runs reuse the archives in `public/models/`. Vite copies them into `dist/models/` for deployment, and Git ignores the cached models. [Official model downloads](https://alphacephei.com/vosk/models) · [vosk-browser model requirements](https://www.npmjs.com/package/vosk-browser)
 
-If the download fails during development, Vite still starts with Whisper available. `npm run download:vosk` retries the download. A production build requires a cached Vosk model or a successful download.
+If a download fails during development, Vite still starts with the available engines. `npm run download:vosk` retries missing downloads. A production build needs both Vosk archives in the cache.
 
 ## Models implemented
 
@@ -31,6 +31,7 @@ If the download fails during development, Vite still starts with Whisper availab
 | Whisper Medium multilingual, q4 | 680 MB | A larger model with a different decoder from Turbo. Try it on the same recordings when Tiny and Base make too many mistakes. [ONNX files](https://huggingface.co/Xenova/whisper-medium/tree/main/onnx) |
 | Whisper Large v3 Turbo, q8 encoder and q4 decoder | 979 MB | Start here when accuracy matters and a download close to 1 GB is acceptable. Measure against Medium on your own Dutch clips. [ONNX files](https://huggingface.co/onnx-community/whisper-large-v3-turbo/tree/main/onnx) · [OpenAI model card](https://huggingface.co/openai/whisper-large-v3-turbo) |
 | Vosk Small Dutch 0.22 | 39 MB official ZIP | Dutch-specific, with an incremental recognizer that could provide live partial text in a future library. The PoC scores its finalized transcript on the same clip as Whisper. [Official model list](https://alphacephei.com/vosk/models) · [vosk-browser API](https://www.npmjs.com/package/vosk-browser) |
+| Vosk Dutch 0.6 dynamic graph | 100 MB official ZIP | A larger Dutch option. The published results show lower error rates than the compact model on MLS and VoxPopuli and higher error rates on the Common Voice and TV sets. Alpha Cephei lists it under CC BY-NC-SA. [Official model list and benchmarks](https://alphacephei.com/vosk/models) |
 
 All Whisper choices use multilingual checkpoints with the language set to Dutch and the task set to transcription. Transformers.js runs inference in a worker using single-threaded WebAssembly, so static hosting can work without cross-origin isolation. The size column describes the weights. Medium and Turbo can use considerably more memory than their download sizes, so test on the target devices. Dutch research also found that performance depends on speech and speaker characteristics. [OpenAI Whisper](https://github.com/openai/whisper) · [ONNX Runtime Web compatibility](https://onnxruntime.ai/docs/get-started/with-javascript/web.html) · [Dutch speaker study](https://www.degruyterbrill.com/document/doi/10.1515/phon-2025-0061/html)
 
@@ -39,7 +40,8 @@ Vite bundles Transformers.js, its WebAssembly runtime, and vosk-browser. Whisper
 ## Other Dutch options
 
 - **Dutch-tuned Whisper Small.** The `pplantinga/whisper-small-nl` model card reports fine-tuning on Dutch Common Voice. The KU Leuven `kul-speech-lab/whisper-small-nl-dy` model is another fine-tune worth inspecting for Flemish speech. Their published cards describe Python checkpoints. A browser trial would need a compatible ONNX export and a separate size and memory check. [Dutch Common Voice model](https://huggingface.co/pplantinga/whisper-small-nl) · [KU Leuven model](https://huggingface.co/kul-speech-lab/whisper-small-nl-dy)
-- **Vosk Dutch 0.6.** Alpha Cephei lists a larger Dutch checkpoint at 860 MB under CC BY-NC-SA. Measure the compact model first if download size matters. [Official model list](https://alphacephei.com/vosk/models)
+- **Vosk Dutch 0.6 full graph.** Alpha Cephei lists the full graph at 860 MB under CC BY-NC-SA. Native Vosk is an option for testing it on a desktop or server. [Official model list](https://alphacephei.com/vosk/models)
+- **faster-whisper.** SYSTRAN runs Whisper through CTranslate2 on native CPU or GPU. Connecting it to this HTML app would require a local or hosted service that receives audio. [faster-whisper](https://github.com/SYSTRAN/faster-whisper) · [CTranslate2 platforms](https://opennmt.net/CTranslate2/installation.html)
 - **Browser SpeechRecognition.** This is a useful baseline in the original app. Availability and the platform's handling of audio vary across browsers. [Web Speech API compatibility](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition)
 
 ## Compare browsers

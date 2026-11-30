@@ -7,11 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createGzip } from 'node:zlib';
 import { unzipSync } from 'fflate';
 import tar from 'tar-stream';
-import { VOSK_ARCHIVE } from '../src/models.js';
-
-const model = 'vosk-model-small-nl-0.22';
-const modelUrl = `https://alphacephei.com/vosk/models/${model}.zip`;
-const archive = fileURLToPath(new URL(`../public/${VOSK_ARCHIVE}`, import.meta.url));
+import { VOSK_MODELS, voskArchive } from '../src/models.js';
 
 async function addEntries(pack, entries) {
   // The Vosk worker extracts the archive into its own filesystem. Create its
@@ -33,18 +29,21 @@ async function addEntries(pack, entries) {
   pack.finalize();
 }
 
-async function ensureModel() {
+async function ensureModel({ source, size }) {
+  const archive = fileURLToPath(new URL(`../public/${voskArchive(source)}`, import.meta.url));
   const cached = await stat(archive, { throwIfNoEntry: false });
   if (cached?.isFile() && cached.size > 0) return;
 
-  console.log(`Downloading ${model} from Alpha Cephei (~39 MB)…`);
+  const modelUrl = `https://alphacephei.com/vosk/models/${source}.zip`;
+  console.log(`Downloading ${source} from Alpha Cephei (${size})…`);
   const response = await fetch(modelUrl, { signal: AbortSignal.timeout(90_000) });
   if (!response.ok) throw new Error(`Model server returned HTTP ${response.status}.`);
   const files = unzipSync(new Uint8Array(await response.arrayBuffer()));
   const entries = Object.entries(files).filter(([name]) => !name.endsWith('/'));
+  const root = entries[0]?.[0].split('/')[0];
   const requiredFiles = ['am/final.mdl', 'conf/mfcc.conf', 'conf/model.conf'];
-  if (requiredFiles.some((name) => !files[`${model}/${name}`]?.length) || entries.some(([name]) => (
-    !name.startsWith(`${model}/`) || name.includes('\\') || name.split('/').some((part) => part === '..' || part === '.')
+  if (requiredFiles.some((name) => !files[`${root}/${name}`]?.length) || entries.some(([name]) => (
+    !name.startsWith(`${root}/`) || name.includes('\\') || name.split('/').some((part) => part === '..' || part === '.')
   ))) {
     throw new Error('The download does not contain the expected Dutch model files.');
   }
@@ -61,16 +60,18 @@ async function ensureModel() {
   } finally {
     await rm(temporary, { force: true });
   }
-  console.log(`Cached ${model} in public/models/.`);
+  console.log(`Cached ${source} in public/models/.`);
 }
 
-try {
-  await ensureModel();
-} catch (error) {
-  console.error(`Could not cache the Dutch Vosk model. ${error.message}`);
-  if (process.argv.includes('--optional')) {
-    console.error('Whisper is available. Run npm run download:vosk to retry the Vosk download.');
-  } else {
-    process.exitCode = 1;
+for (const model of VOSK_MODELS) {
+  try {
+    await ensureModel(model);
+  } catch (error) {
+    console.error(`Could not cache ${model.source}. ${error.message}`);
+    if (process.argv.includes('--optional')) {
+      console.error('Run npm run download:vosk to retry downloads for unavailable models.');
+    } else {
+      process.exitCode = 1;
+    }
   }
 }

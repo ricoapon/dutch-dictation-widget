@@ -13,6 +13,9 @@ let transcriber;
 
 function describeFailure(error, stage) {
   const detail = String(error?.message ?? error);
+  if (/bad_alloc|out of memory|failed to allocate memory/i.test(detail)) {
+    return `WebAssembly could not allocate enough memory while ${stage}. Try a smaller model.`;
+  }
   const runtimeCode = detail.match(/^\d+$|model execution: "(\d+)"/i);
   if (runtimeCode) return `WebAssembly returned runtime code ${runtimeCode[1] ?? runtimeCode[0]} while ${stage}.`;
   if (stage === 'loading the model' && error instanceof TypeError && /fetch|network/i.test(detail)) {
